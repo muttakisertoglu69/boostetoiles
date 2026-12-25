@@ -43,7 +43,7 @@ Je gère moi-même le serveur de production :
 ## Sécurité et données personnelles
 
 - Accès par rôles : un gérant ne voit que son établissement.
-- Formulaire protégé : jeton de protection, limite d'envois, champ piège, adresse IP jamais stockée en clair.
+- Formulaire protégé : jeton de protection, limite d'envois, champ piège, adresse IP hachée pour la limite d’envois.
 - Consentement demandé avant de garder une adresse e-mail.
 - Aucun cookie publicitaire, aucun outil de suivi tiers sur le site public.
 
