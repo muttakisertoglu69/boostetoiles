@@ -1,78 +1,79 @@
-# BoostÉtoiles — SaaS de gestion d'avis pour restaurants
+# BoostÉtoiles : plaques NFC / QR et suivi des avis Google pour restaurants
 
-> Plaques **NFC / QR** qui centralisent les avis Google d'un restaurant et
-> collectent les retours clients, avec un tableau de bord de suivi en temps réel.
-> **100 % conforme** aux règles de Google et au RGPD (pas de *review gating*).
+> Une plaque posée sur chaque table. Le client scanne ou approche son téléphone, la page du restaurant s'ouvre, et il peut laisser un avis Google. Le gérant suit les scans depuis un tableau de bord.
 
-🔗 **Site :** https://boostetoiles.fr
-📊 **Dashboard (démo) :** https://dashboard.boostetoiles.fr
+**Site :** https://boostetoiles.fr · **Démo d'une page client :** https://boostetoiles.fr/demo/
 
-> ℹ️ Ce dépôt est une **vitrine** : il documente le projet et son architecture.
-> Le code source du produit n'est pas public (projet commercial en exploitation).
+![Page d'accueil](assets/boostetoiles-index.png)
 
----
+> Ce dépôt est une **vitrine** : il présente le projet et son architecture. Le code source n'est pas public.
 
 ## Le problème
 
-Les restaurateurs peinent à collecter des avis Google, et se retrouvent souvent
-avec des clients mécontents qui publient directement un avis négatif public,
-sans que le gérant puisse réagir à temps.
+Les clients contents pensent rarement à laisser un avis. Les demander à chaque table prend du temps au service, et le gérant ne sait pas ce qui marche.
 
 ## La solution
 
-Une plaque **NFC + QR** posée sur la table. En la scannant, le client arrive sur
-une page qui :
-- met en avant l'avis Google (accès direct, sans filtrage) ;
-- propose **en plus** un canal de retour privé vers le gérant ;
-- fait remonter chaque interaction (scan, clic, ressenti) vers un tableau de bord.
+- Une plaque **NFC + QR** de 10 × 10 cm, aux couleurs du restaurant.
+- Une page par restaurant : avis Google en premier, **pour tous les clients et sans tri**, puis un mot en privé, le menu, les horaires et les réseaux.
+- Un tableau de bord : scans, clics vers Google, retours privés à traiter.
 
-Le gérant suit ses statistiques en temps réel : nombre de scans, taux de clic vers
-Google, répartition des ressentis, retours privés à traiter.
+## Architecture
 
-## Fonctionnalités clés
+```
+plaque NFC / QR → page du restaurant → API d'ingestion → PostgreSQL → tableau de bord
+```
 
-- **Multi-établissements** : chaque commerce a son espace isolé.
-- **Contrôle d'accès par rôles** : `ADMIN` (vue globale) et `MANAGER` (son seul
-  établissement) — un gérant ne peut jamais voir les données d'un autre.
-- **Ingestion d'événements** : scans NFC/QR, clics Google, ressentis, retours.
-- **Tableau de bord analytique** : métriques et suivi d'évolution.
-- **Conformité by design** : aucun *review gating*, gestion du consentement RGPD
-  pour la collecte de contacts.
+| Partie | Technique |
+|---|---|
+| Site public | PHP, JavaScript, Three.js (plaque en 3D, avec version sans WebGL) |
+| Tableau de bord | Next.js, TypeScript, NextAuth |
+| Base de données | PostgreSQL (Neon), Prisma |
+| Serveur | VPS Linux (Ubuntu), nginx, PHP-FPM, service systemd |
 
-## Architecture technique
+## Administration système
 
-- **Base de données :** PostgreSQL (hébergée sur **Neon**), modèle relationnel
-  conçu avec **Prisma** (commerces, utilisateurs, événements, retours clients).
-- **Dashboard :** Next.js / TypeScript, authentification et rôles via NextAuth.
-- **Vitrine :** page publique en PHP.
-- **Hébergement :** domaine `boostetoiles.fr` + sous-domaine dédié au dashboard.
+Je gère moi-même le serveur de production :
 
-Flux : *plaque NFC/QR → page client → API d'ingestion → PostgreSQL → tableau de bord*
+- configuration de **nginx** : site et sous-domaine du tableau de bord, HTTPS, compression, cache, page 404, blocage des dossiers sensibles ;
+- **pare-feu** : seuls les ports utiles sont ouverts ;
+- suivi des **mises à jour de sécurité** (système, PHP, dépendances) ;
+- **mises en ligne avec sauvegarde** : chaque réglage nginx est testé, avec retour arrière automatique en cas d'erreur.
 
-## Stack
+## Sécurité et données personnelles
 
-`PostgreSQL` · `Prisma` · `Next.js` · `TypeScript` · `NextAuth` · `PHP` · `Neon` · `Git`
+- Accès par rôles : un gérant ne voit que son établissement.
+- Formulaire protégé : jeton de protection, limite d'envois, champ piège, adresse IP jamais stockée en clair.
+- Consentement demandé avant de garder une adresse e-mail.
+- Aucun cookie publicitaire, aucun outil de suivi tiers sur le site public.
+
+## Résultat sur le restaurant pilote
+
+De **412 à 547 avis Google** entre le 29 juin et le 24 décembre 2026, chez Das Brosche's (Strasbourg). [Voir le détail](https://boostetoiles.fr/resultats.php), y compris la période où les plaques ont été retirées.
+
+*Das Brosche's est tenu par un membre de ma famille. Les résultats varient selon l'établissement et son affluence.*
+
+## Captures
+
+| Choix de la couleur | Résultats |
+|---|---|
+| ![Choix de la couleur](assets/boostetoiles-plaques.png) | ![Résultats](assets/boostetoiles-resultats.png) |
+
+| Prise de rendez-vous | Tableau de bord |
+|---|---|
+| ![Rendez-vous](assets/boostetoiles-devis.png) | ![Tableau de bord](assets/boostetoiles-dashboard.png) |
+
+*Tableau de bord : capture de juin 2026. Hors Das Brosche's, les commerces affichés sont des données de test.*
 
 ## Mon rôle
 
-Projet **entrepreneurial** que j'ai conçu et piloté de bout en bout :
-- Conception du **modèle de données** et administration de la base **PostgreSQL**.
-- Mise en place de l'**authentification et du contrôle d'accès par rôles**
-  (isolation des données entre établissements).
-- Configuration de l'**hébergement** et **déploiement** (domaines, environnements).
-- Réflexion **produit & conformité** (RGPD, règles Google).
-
-## Captures d'écran
-
-[Acceuil](assets/boostetoiles-index.png)
-[Dashboard](assets/boostetoiles-dashboard.png)
-[Plaques](assets/boostetoiles-plaques.png)
-[Devis](assets/boostetoiles-devis.png)
+Projet que j'ai conçu et que je pilote seul : produit, modèle de données, serveur, mises en ligne et démarchage. Une partie du code est écrite avec l'aide d'un assistant IA (Claude Code), que je dirige et dont je teste le résultat.
 
 ## Statut
 
-🟢 En ligne et en exploitation — évolutions en cours.
+En service dans un restaurant pilote. Lancement commercial en cours.
 
 ## Contact
 
-**Müttaki SERTOGLU** — [LinkedIn](https://linkedin.com/in/müttaki-sertoglu-811706368) · [GitHub](https://github.com/muttakisertoglu69)
+**Müttaki SERTOGLU**, étudiant en L3 Informatique à l'Université de Strasbourg
+[LinkedIn](https://linkedin.com/in/m%C3%BCttaki-sertoglu-811706368) · [GitHub](https://github.com/muttakisertoglu69)
